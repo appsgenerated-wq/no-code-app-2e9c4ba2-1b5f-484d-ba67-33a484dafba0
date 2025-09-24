@@ -1,0 +1,64 @@
+name: FoodieApp
+description: A delicious recipe sharing platform.
+
+features:
+  authentication:
+    user_entity: User
+    jwt_secret: env(JWT_SECRET)
+  file_upload:
+    storage: local # Use 's3' for production
+
+entities:
+  User:
+    properties:
+      name: string(required=true)
+      email: string(unique=true, required=true)
+      password: password
+      role:
+        type: enum
+        values: [Admin, User]
+        default: User
+    relationships:
+      - type: hasMany
+        entity: Recipe
+      - type: hasMany
+        entity: Review
+
+  Recipe:
+    properties:
+      title: string(required=true)
+      description: string
+      ingredients:
+        type: array
+        items: string
+      instructions: string
+      prepTime: number # in minutes
+      cookTime: number # in minutes
+      imageUrl: file
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: authorId
+      - type: hasMany
+        entity: Review
+
+  Review:
+    properties:
+      rating:
+        type: number
+        required: true
+      comment: string
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: userId
+      - type: belongsTo
+        entity: Recipe
+        foreignKey: recipeId
+
+access_policies:
+  - role: Admin
+    permissions: [create, read, update, delete]
+  - role: User
+    permissions: [create, read, update, delete]
+    # Ownership is enforced in frontend logic
